@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catálogo de Películas - FastAPI + JWT</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; padding: 2rem; }
+    .container { max-width: 960px; margin: 0 auto; }
+    h1 { color: #38bdf8; margin-bottom: 0.25rem; }
+    p.sub { color: #94a3b8; margin-top: 0; margin-bottom: 1.5rem; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 1.25rem; margin-bottom: 1.5rem; }
+    .card h2 { margin-top: 0; font-size: 1.15rem; color: #e2e8f0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; }
+    input, button { padding: 0.6rem 0.8rem; border-radius: 6px; border: 1px solid #475569; font-size: 0.95rem; }
+    input { background: #0f172a; color: #f8fafc; width: 100%; }
+    button { background: #0284c7; color: white; border: none; cursor: pointer; font-weight: 600; }
+    button:hover { background: #0369a1; }
+    button.danger { background: #dc2626; }
+    button.danger:hover { background: #b91c1c; }
+    button.warn { background: #d97706; }
+    button.warn:hover { background: #b45309; }
+    button.secondary { background: #475569; }
+    .badge { display: inline-block; padding: 0.25rem 0.6rem; border-radius: 999px; font-size: 0.8rem; background: #065f46; color: #6ee7b7; }
+    .badge.off { background: #7f1d1d; color: #fca5a5; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    th, td { text-align: left; padding: 0.7rem; border-bottom: 1px solid #334155; font-size: 0.92rem; }
+    th { color: #38bdf8; }
+    .actions { display: flex; gap: 0.4rem; }
+    .msg { margin-top: 0.75rem; font-size: 0.9rem; color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Gestor de Películas (FastAPI + JWT)</h1>
+    <p class="sub">Consumo de API REST desplegada en la nube &nbsp;|&nbsp; Estado: <span id="authStatus" class="badge off">Sin autenticar</span></p>
+
+    <!-- 1. LOGIN JWT -->
+    <div class="card">
+      <h2>1. Iniciar Sesión (Obtener Token JWT)</h2>
+      <div class="grid">
+        <input type="email" id="email" value="briandevita16@gmail.com" placeholder="Correo" />
+        <input type="password" id="password" value="123" placeholder="Contraseña" />
+        <button onclick="login()">Iniciar Sesión</button>
+        <button class="secondary" onclick="logout()">Cerrar Sesión</button>
+      </div>
+      <div id="loginMsg" class="msg"></div>
+    </div>
+
+    <!-- 2. CREAR / ACTUALIZAR PELÍCULA -->
+    <div class="card">
+      <h2 id="formTitle">2. Registrar Nueva Película (POST /movies)</h2>
+      <input type="hidden" id="movieId" />
+      <div class="grid">
+        <input type="text" id="title" placeholder="Título (min 5 caracteres)" />
+        <input type="text" id="overview" placeholder="Sinopsis (min 15 caracteres)" />
+        <input type="number" id="year" value="2026" placeholder="Año" />
+        <input type="number" step="0.1" min="1" max="10" id="rating" value="8.5" placeholder="Rating (1-10)" />
+        <input type="text" id="category" placeholder="Categoría (3-15 chars)" />
+      </div>
+      <div style="margin-top: 0.85rem; display: flex; gap: 0.5rem;">
+        <button onclick="saveMovie()">Guardar Película</button>
+        <button class="secondary" onclick="resetForm()">Limpiar</button>
+      </div>
+      <div id="crudMsg" class="msg"></div>
+    </div>
+
+    <!-- 3. LISTADO Y FILTRO -->
+    <div class="card">
+      <h2>3. Catálogo de Películas (GET /movies — Ruta Protegida con JWT)</h2>
+      <div class="grid">
+        <button onclick="loadMovies()">Cargar Todas (Requiere Token)</button>
+        <input type="text" id="filterCategory" placeholder="Filtrar por categoría..." />
+        <button class="secondary" onclick="filterByCategory()">Filtrar (GET /movies/)</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Título</th>
+            <th>Sinopsis</th>
+            <th>Año</th>
+            <th>Rating</th>
+            <th>Categoría</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="moviesTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    
+    const API_URL = "https://movies-api-v8ud.onrender.com";
+    let token = localStorage.getItem("jwt_token") || "";
+    updateStatus();
+
+    function updateStatus() {
+      const el = document.getElementById("authStatus");
+      if (token) {
+        el.textContent = "Autenticado (JWT Activo)";
+        el.className = "badge";
+      } else {
+        el.textContent = "Sin autenticar";
+        el.className = "badge off";
+      }
+    }
+
+    async function login() {
+      const email = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+      const res = await fetch(`${API_URL}/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        token = data;
+        localStorage.setItem("jwt_token", token);
+        document.getElementById("loginMsg").textContent = "Token recibido: " + token.substring(0, 45) + "...";
+        updateStatus();
+        loadMovies();
+      } else {
+        document.getElementById("loginMsg").textContent = "Error: " + (data.detail || "Credenciales inválidas");
+      }
+    }
+
+    function logout() {
+      token = "";
+      localStorage.removeItem("jwt_token");
+      document.getElementById("moviesTable").innerHTML = "";
+      document.getElementById("loginMsg").textContent = "Sesión cerrada.";
+      updateStatus();
+    }
+
+    async function loadMovies() {
+      const res = await fetch(`${API_URL}/movies`, {
+        headers: { "Authorization": `Bearer ${token}` }
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById("crudMsg").textContent = `Error ${res.status}: ${data.detail || "No autorizado. Inicia sesión primero."}`;
+        return;
+      }
+      renderTable(data);
+    }
+
+    async function filterByCategory() {
+      const cat = document.getElementById("filterCategory").value;
+      if (!cat) return loadMovies();
+      const res = await fetch(`${API_URL}/movies/?category=${encodeURIComponent(cat)}`);
+      const data = await res.json();
+      if (res.ok) renderTable(data);
+    }
+
+    async function saveMovie() {
+      const id = document.getElementById("movieId").value;
+      const payload = {
+        title: document.getElementById("title").value,
+        overview: document.getElementById("overview").value,
+        year: parseInt(document.getElementById("year").value),
+        rating: parseFloat(document.getElementById("rating").value),
+        category: document.getElementById("category").value
+      };
+
+      const url = id ? `${API_URL}/movies/${id}` : `${API_URL}/movies`;
+      const method = id ? "PUT" : "POST";
+
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (res.ok) {
+        document.getElementById("crudMsg").textContent = data.message;
+        resetForm();
+        if (token) loadMovies();
+      } else {
+        document.getElementById("crudMsg").textContent = "Error de validación (422): revisa longitud de campos.";
+      }
+    }
+
+    function editMovie(m) {
+      document.getElementById("movieId").value = m.id;
+      document.getElementById("title").value = m.title;
+      document.getElementById("overview").value = m.overview;
+      document.getElementById("year").value = m.year;
+      document.getElementById("rating").value = m.rating;
+      document.getElementById("category").value = m.category;
+      document.getElementById("formTitle").textContent = `2. Editando Película ID #${m.id} (PUT /movies/${m.id})`;
+    }
+
+    async function deleteMovie(id) {
+      const res = await fetch(`${API_URL}/movies/${id}`, { method: "DELETE" });
+      const data = await res.json();
+      document.getElementById("crudMsg").textContent = data.message;
+      if (token) loadMovies();
+    }
+
+    function resetForm() {
+      document.getElementById("movieId").value = "";
+      document.getElementById("title").value = "";
+      document.getElementById("overview").value = "";
+      document.getElementById("year").value = 2026;
+      document.getElementById("rating").value = 8.5;
+      document.getElementById("category").value = "";
+      document.getElementById("formTitle").textContent = "2. Registrar Nueva Película (POST /movies)";
+    }
+
+    function renderTable(movies) {
+      const tbody = document.getElementById("moviesTable");
+      tbody.innerHTML = movies.map(m => `
+        <tr>
+          <td>${m.id}</td>
+          <td>${m.title}</td>
+          <td>${m.overview}</td>
+          <td>${m.year}</td>
+          <td>${m.rating}</td>
+          <td>${m.category}</td>
+          <td class="actions">
+            <button class="warn" onclick='editMovie(${JSON.stringify(m)})'>Editar</button>
+            <button class="danger" onclick="deleteMovie(${m.id})">Eliminar</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+  </script>
+</body>
+</html>
