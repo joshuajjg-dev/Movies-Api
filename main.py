@@ -4,6 +4,7 @@ from fastapi.security import HTTPBearer
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, Field
 from typing import Optional
+from fastapi.middleware.cors import CORSMiddleware
 
 from user_jwt import createToken, validateToken
 from bd.database import Session, engine, Base
@@ -13,6 +14,13 @@ app = FastAPI(
     title='Aprendiendo FastApi',
     description='Una api en los primeros pasos',
     version='0.0.1'
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 # Crea las tablas en SQLite automáticamente al iniciar
