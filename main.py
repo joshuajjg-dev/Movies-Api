@@ -55,7 +55,7 @@ def read_root():
 
 @app.post('/login', tags=['authentication'])
 def login(user: User):
-    if user.email == 'briandevita16@gmail.com' and user.password == '123':
+    if user.email == 'joshuaproapi@gmail.com' and user.password == '123':
         token: str = createToken(user.dict())
         return JSONResponse(content=token)
     raise HTTPException(status_code=401, detail='Credenciales inválidas')
