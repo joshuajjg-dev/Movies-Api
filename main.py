@@ -31,7 +31,7 @@ class BearerJWT(HTTPBearer):
     async def __call__(self, request: Request):
         auth = await super().__call__(request)
         data = validateToken(auth.credentials)
-        if data['email'] != 'briandevita16@gmail.com':
+        if data['email'] != 'joshuaproapi@gmail.com':
             raise HTTPException(status_code=403, detail='Credenciales incorrectas')
 
 # Esquemas de Pydantic
