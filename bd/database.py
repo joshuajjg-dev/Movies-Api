@@ -1,11 +1,8 @@
-import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm.session import sessionmaker
 from sqlalchemy.ext.declarative import declarative_base
 
-sqliteName = 'movies.sqlite'
-base_dir = os.path.dirname(os.path.realpath(__file__))
-databaseUrl = f"sqlite:///{os.path.join(base_dir, sqliteName)}"
+databaseUrl = "postgresql://neondb_owner:npg_4zDxU8AuEMRv@ep-silent-feather-amj0o05d-pooler.c-5.us-east-1.aws.neon.tech/neondb?sslmode=require"
 
 engine = create_engine(databaseUrl, echo=True)
 
