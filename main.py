@@ -1,5 +1,5 @@
 from fastapi import FastAPI, Body, Path, Query, Request, HTTPException, Depends
-from fastapi.responses import HTMLResponse, JSONResponse, FILEResponse
+from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
 from fastapi.security import HTTPBearer
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, Field
