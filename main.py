@@ -1,5 +1,5 @@
 from fastapi import FastAPI, Body, Path, Query, Request, HTTPException, Depends
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, FILEResponse
 from fastapi.security import HTTPBearer
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, Field
@@ -51,7 +51,7 @@ class Movie(BaseModel):
 
 @app.get("/", tags=['inicio'])
 def read_root():
-    return HTMLResponse('<h2>Hola mundo!</h2>')
+    return FILEResponse("frontend/index.html")
 
 @app.post('/login', tags=['authentication'])
 def login(user: User):
