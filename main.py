@@ -51,7 +51,7 @@ class Movie(BaseModel):
 
 @app.get("/", tags=['inicio'])
 def read_root():
-    return FILEResponse("frontend/index.html")
+    return FileResponse("frontend/index.html")
 
 @app.post('/login', tags=['authentication'])
 def login(user: User):
